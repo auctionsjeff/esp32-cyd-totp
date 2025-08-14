@@ -1,0 +1,4 @@
+to compile I use:
+arduino-cli compile -b esp32:esp32:esp32 qr-screen-tft.ino
+to upload I use:
+arduino-cli upload -b esp32:esp32:esp32 -p /dev/ttyUSB0 qr-screen-tft.ino
