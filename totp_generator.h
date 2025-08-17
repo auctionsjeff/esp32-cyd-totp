@@ -9,6 +9,8 @@
 #include <mbedtls/base64.h>
 #include <time.h>
 #include <sys/time.h>
+#include <Wire.h>
+#include <RTClib.h>
 
 // CYD Pin definitions
 #define XPT2046_IRQ 36
@@ -60,6 +62,7 @@ extern SPIClass touchSPI;
 extern XPT2046_Touchscreen touch;
 extern Preferences preferences;
 extern QRcode_eSPI qrcode;
+extern RTC_DS3231 rtc;
 
 // State variables
 extern UIState current_state;

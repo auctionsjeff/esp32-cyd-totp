@@ -12,6 +12,7 @@ void setup() {
     // Setup hardware
     setup_display();
     setup_touch();
+    setup_rtc();
     
     // Initialize QRcode_eSPI with custom positioning
     // Use our modified init(offsetX, offsetY, width, height) method
@@ -31,6 +32,10 @@ void setup() {
         tft.setRotation(1); // Switch to landscape mode for secret display
         draw_secret_display_screen();
     } else {
+        // Initialize current_time from RTC
+        current_time = get_rtc_time();
+        Serial.println("Loaded time from RTC: " + String(current_time));
+        
         // Draw initial screen
         draw_main_screen();
         update_totp_display();
@@ -65,37 +70,44 @@ void loop() {
         }
     }
     
-    // Update TOTP every 30 seconds if on main screen
+    // Update TOTP based on RTC time if on main screen
     if (current_state == STATE_MAIN) {
-        unsigned long current_millis = millis();
+        time_t rtc_time = get_rtc_time();
         
-        // Initialize last_update on first run
-        if (last_update == 0) {
-            last_update = current_millis;
-            Serial.println("Initialized timer at: " + String(current_millis));
-        }
+        // Check if we've crossed a 30-second boundary
+        time_t current_totp_slot = rtc_time / TOTP_INTERVAL;
+        time_t last_totp_slot = current_time / TOTP_INTERVAL;
         
-        if (current_millis - last_update >= TOTP_INTERVAL * 1000) {
-            Serial.println("=== Time Update ===");
-            Serial.println("Millis elapsed: " + String(current_millis - last_update));
+        if (current_totp_slot != last_totp_slot) {
+            Serial.println("=== RTC Time Update ===");
             Serial.println("Old time: " + String(current_time));
+            Serial.println("New RTC time: " + String(rtc_time));
             
-            current_time += TOTP_INTERVAL;
-            last_update = current_millis;
+            current_time = rtc_time;
             
-            Serial.println("New time: " + String(current_time));
-            Serial.println("==================");
+            Serial.println("TOTP slot changed from " + String(last_totp_slot) + " to " + String(current_totp_slot));
+            Serial.println("======================");
             
             update_totp_display();
         }
         
-        // Debug: Show countdown every 5 seconds
+        // Debug: Show RTC time every 5 seconds
         static unsigned long last_debug = 0;
+        unsigned long current_millis = millis();
         if (current_millis - last_debug >= 5000) {
-            unsigned long remaining = TOTP_INTERVAL * 1000 - (current_millis - last_update);
-            Serial.println("Next update in: " + String(remaining / 1000) + " seconds");
+            time_t seconds_in_slot = rtc_time % TOTP_INTERVAL;
+            time_t remaining = TOTP_INTERVAL - seconds_in_slot;
+            Serial.println("RTC time: " + String(rtc_time) + ", next TOTP in: " + String(remaining) + " seconds");
             last_debug = current_millis;
         }
+    }
+    
+    // Periodically sync system time with RTC (every hour)
+    static unsigned long last_time_sync = 0;
+    unsigned long current_millis = millis();
+    if (current_millis - last_time_sync >= 3600000) {  // 1 hour = 3600000 ms
+        sync_system_time_with_rtc();
+        last_time_sync = current_millis;
     }
     
     delay(50);

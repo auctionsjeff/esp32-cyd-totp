@@ -43,10 +43,8 @@ void draw_settings_screen() {
     settings_buttons[0].label = "Secret: " + secret_key;
     settings_buttons[1].label = "Location: " + location_id;
     
-    // Get fresh system time and update date variables
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    current_time = tv.tv_sec;  // Update our cached time
+    // Get fresh RTC time and update date variables
+    current_time = get_rtc_time();  // Update our cached time
     
     struct tm *timeinfo = localtime(&current_time);
     current_year = timeinfo->tm_year + 1900;
@@ -331,10 +329,8 @@ void update_settings_time_display() {
         return;
     }
     
-    // Get fresh system time (only for time display)
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    current_time = tv.tv_sec;
+    // Get fresh RTC time (only for time display)
+    current_time = get_rtc_time();
     
     // Format current time for display
     time_t now = current_time;

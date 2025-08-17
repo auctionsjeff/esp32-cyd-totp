@@ -26,6 +26,9 @@ void update_system_datetime() {
     tv.tv_usec = 0;
     settimeofday(&tv, NULL);
     
+    // Also update the RTC
+    set_rtc_time(new_timestamp);
+    
     Serial.printf("System date+time updated to: %02d/%02d/%04d %02d:%02d:%02d\n", 
                   current_month, current_day, current_year,
                   timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
